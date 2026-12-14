@@ -15,7 +15,7 @@ messageCreateEvent(client)
 interactionCreateEnvent(client)
 presenceUpdateEvent(client)
 
-const token = process.env.DISCORD_TOKEN;
+const token = process.env.TOKEN;
 
 console.log("=== BOT DIAGNOSTIC ===");
 console.log("Node:", process.version);
