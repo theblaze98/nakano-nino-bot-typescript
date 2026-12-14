@@ -1,5 +1,5 @@
 import { client } from './client'
-import { config, TOKEN_HELP } from './config'
+import { config } from './config'
 import { registerApplicationCommands } from './rest'
 import { interactionCreateEvent } from './events/interactionCreate'
 import { messageCreateEvent } from './events/messageCreate'
@@ -22,35 +22,14 @@ client.once('ready', async readyClient => {
 client.on('error', error => console.error('Error del cliente de Discord:', error))
 
 const login = async () => {
-	if (!config.token) {
-		console.error(TOKEN_HELP)
-		process.exit(1)
-	}
-
 	try {
 		await client.login(config.token)
 		console.log('Login correcto')
 	} catch (error) {
-		const code = (error as { code?: string }).code
-		const message = error instanceof Error ? error.message : String(error)
-
-		if (code === 'TokenInvalid' || /invalid token/i.test(message)) {
-			console.error(
-				'❌ Token inválido: el token fue revocado o no es el actual.\n' +
-					'   1. Entra a https://discord.com/developers/applications → tu bot → Bot → Reset Token.\n' +
-					'   2. Copia el token nuevo en la variable TOKEN del hosting (sin comillas).\n' +
-					'   3. Verifica que sea el Bot Token y no el Client Secret (OAuth2) ni el Application ID.\n' +
-					'   Recuerda: nunca subas el token a GitHub, Discord lo invalida si lo detecta en un repo público.'
-			)
-		} else if (code === 'DisallowedIntents') {
-			console.error(
-				'❌ Intents privilegiados desactivados: activa "Message Content Intent", ' +
-					'"Server Members Intent" y "Presence Intent" en el Discord Developer Portal.'
-			)
-		} else {
-			console.error('❌ Falló el login en Discord:', message)
-		}
-
+		console.error(
+			'❌ Falló el login en Discord:',
+			error instanceof Error ? error.message : error
+		)
 		client.destroy()
 		// Deja que Discord cierre las conexiones (evita un crash de libuv en Windows).
 		setTimeout(() => process.exit(1), 2000).unref()

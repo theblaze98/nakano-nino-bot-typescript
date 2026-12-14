@@ -38,30 +38,8 @@ const loadEnvFile = () => {
 
 loadEnvFile()
 
-/**
- * Limpia los errores típicos al copiar/pegar el token:
- * espacios, saltos de línea, comillas, prefijos "Bot "/"Bearer " y, si el panel
- * guardó la línea completa, el "TOKEN=" inicial.
- */
-const sanitizeToken = (raw?: string) =>
-	(raw ?? '')
-		.trim()
-		.replace(/^['"]|['"]$/g, '')
-		.replace(/^(TOKEN|DISCORD_TOKEN)\s*=\s*/i, '')
-		.replace(/^(bot|bearer)\s+/i, '')
-		.trim()
-
-const token = sanitizeToken(process.env.TOKEN ?? process.env.DISCORD_TOKEN)
-
-export const TOKEN_HELP = [
-	'❌ Falta la variable de entorno TOKEN.',
-	'   - En local: crea un .env con TOKEN=tu_token (mira .env.example).',
-	'   - En el hosting: agrega TOKEN en las variables de entorno, sin comillas.',
-	'   - Genera el token en https://discord.com/developers/applications → Bot → Reset Token.',
-].join('\n')
-
 export const config = {
-	token,
+	token: process.env.TOKEN,
 	prefix: process.env.PREFIX?.trim() || '+',
 	guildId: process.env.GUILD_ID?.trim() || '1094383528566861918',
 	roleId: process.env.ROLE_ID?.trim() || '1387068457241149561',
