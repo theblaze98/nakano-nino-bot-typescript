@@ -30,6 +30,16 @@ Bot de Discord con slash commands y prefix commands (Discord.js v14 + TypeScript
    npm run dev
    ```
 
+4. Si el bot no arranca por token, compruébalo sin exponerlo:
+
+   ```bash
+   npm run check-token
+   ```
+
+   Debe responder `✅ Token válido: NombreDelBot (id)`. Si responde `401`,
+   el valor de `TOKEN` no es un Bot Token válido (suele ser el Client Secret
+   de OAuth2 o un token ya revocado).
+
 El archivo `.env` se carga automáticamente (también en `npm start`), pero las
 variables definidas en el entorno del hosting tienen prioridad.
 
