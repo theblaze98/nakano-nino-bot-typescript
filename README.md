@@ -26,18 +26,18 @@ Bot de Discord con slash commands y prefix commands (Discord.js v14 + TypeScript
 3. Instala dependencias y arranca en modo desarrollo:
 
    ```bash
-   yarn install
-   yarn dev
+   npm install
+   npm run dev
    ```
 
-El archivo `.env` se carga automáticamente (también en `yarn start`), pero las
+El archivo `.env` se carga automáticamente (también en `npm start`), pero las
 variables definidas en el entorno del hosting tienen prioridad.
 
 ## Build y producción
 
 ```bash
-yarn build
-yarn start
+npm run build
+npm start
 ```
 
 En el hosting (Railway, Render, VPS, etc.) configura `TOKEN` en las variables de
