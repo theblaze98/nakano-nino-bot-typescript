@@ -17,6 +17,8 @@ presenceUpdateEvent(client)
 
 const token = process.env.TOKEN;
 
+console.log(token)
+
 console.log("=== BOT DIAGNOSTIC ===");
 console.log("Node:", process.version);
 console.log("Token exists:", Boolean(token));
