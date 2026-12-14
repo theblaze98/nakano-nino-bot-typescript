@@ -40,21 +40,34 @@ loadEnvFile()
 
 /**
  * Limpia los errores típicos al copiar/pegar el token:
- * espacios, saltos de línea, comillas y prefijos "Bot "/"Bearer ".
+ * espacios, saltos de línea, comillas, prefijos "Bot "/"Bearer " y, si el panel
+ * guardó la línea completa, el "TOKEN=" inicial.
  */
 const sanitizeToken = (raw?: string) =>
 	(raw ?? '')
 		.trim()
 		.replace(/^['"]|['"]$/g, '')
+		.replace(/^(TOKEN|DISCORD_TOKEN)\s*=\s*/i, '')
 		.replace(/^(bot|bearer)\s+/i, '')
 		.trim()
 
-const token = sanitizeToken(process.env.TOKEN ?? process.env.DISCORD_TOKEN)
+const rawToken = process.env.TOKEN ?? process.env.DISCORD_TOKEN
+const token = sanitizeToken(rawToken)
 
-if (token && !/^[\w-]{20,}\.[\w-]{5,}\.[\w-]{20,}$/.test(token)) {
+const TOKEN_PATTERN = /^[\w-]{20,}\.[\w-]{5,}\.[\w-]{20,}$/
+
+if (token && !TOKEN_PATTERN.test(token)) {
+	const raw = rawToken ?? ''
 	console.warn(
-		'⚠ TOKEN no tiene el formato habitual de Discord (xxxxx.yyyyy.zzzzz). ' +
-			'Si el login falla, genera un token nuevo en el Discord Developer Portal.'
+		[
+			'⚠ TOKEN no parece un token de bot de Discord.',
+			`   partes separadas por punto: ${token.split('.').length} (deben ser 3)`,
+			`   longitud: ${token.length}`,
+			`   traía espacios/comillas/comentarios al copiarlo: ${
+				raw.trim() !== raw || /['"]/.test(raw) || raw.includes('#')
+			}`,
+			'   Pega solo el valor del token: sin "TOKEN=", sin comillas, sin el prefijo "Bot ".',
+		].join('\n')
 	)
 }
 
