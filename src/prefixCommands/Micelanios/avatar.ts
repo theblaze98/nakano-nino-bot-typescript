@@ -1,4 +1,4 @@
-import { EmbedBuilder, ButtonBuilder, ActionRowBuilder } from 'discord.js'
+import { EmbedBuilder, ButtonBuilder, ActionRowBuilder, ButtonStyle } from 'discord.js'
 import { IPrefixCommands } from '@/interface'
 
 export const command: IPrefixCommands = {
@@ -6,7 +6,7 @@ export const command: IPrefixCommands = {
 	alias: ['avt'],
 	desc: 'Muestra el avatar de un usuario o del autor del mensaje',
 	use: '+avatar [usuario]',
-	async run(_client, message, args) {
+	async run(_client, message, _args) {
 		const user = message.mentions.users.first() || message.author
 
 		const button = new ButtonBuilder()
@@ -17,10 +17,10 @@ export const command: IPrefixCommands = {
 					extension: 'png',
 				})
 			)
-			.setStyle(5)
+			.setStyle(ButtonStyle.Link)
 			.setEmoji('🌐')
 
-		const row = new ActionRowBuilder().addComponents(button)
+		const row = new ActionRowBuilder<ButtonBuilder>().addComponents(button)
 
 		const embed = new EmbedBuilder()
 			.setColor('Random')

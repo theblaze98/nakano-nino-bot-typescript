@@ -24,7 +24,7 @@ export const command: IPrefixCommands = {
 				.setImage(gif)
 			await message.reply({ embeds: [embed] })
 		} else {
-			message.channel.send(`❌ - Debes mencionar a alguien`)
+			await message.reply('❌ - Debes mencionar a alguien')
 		}
 	},
 }

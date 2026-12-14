@@ -1,0 +1,74 @@
+import { existsSync, readFileSync } from 'fs'
+import { join } from 'path'
+
+/**
+ * Carga el archivo .env sin dependencias externas.
+ * Las variables que ya existen en el entorno (panel del hosting) tienen prioridad,
+ * así funciona igual en local y en producción.
+ */
+const loadEnvFile = () => {
+	const envPath = join(process.cwd(), '.env')
+	if (!existsSync(envPath)) return
+
+	// Node >= 20.12 incluye process.loadEnvFile
+	const loadEnvFileNative = (
+		process as NodeJS.Process & { loadEnvFile?: (path: string) => void }
+	).loadEnvFile
+
+	if (typeof loadEnvFileNative === 'function') {
+		try {
+			loadEnvFileNative(envPath)
+			return
+		} catch {
+			// si falla seguimos con el parser manual
+		}
+	}
+
+	for (const line of readFileSync(envPath, 'utf-8').split(/\r?\n/)) {
+		const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/)
+		if (!match) continue
+
+		const [, key, rawValue = ''] = match
+		if (process.env[key] !== undefined) continue
+
+		const value = rawValue.trim().replace(/^(['"])(.*)\1$/, '$2')
+		process.env[key] = value.replace(/\\n/g, '\n')
+	}
+}
+
+loadEnvFile()
+
+/**
+ * Limpia los errores típicos al copiar/pegar el token:
+ * espacios, saltos de línea, comillas y prefijos "Bot "/"Bearer ".
+ */
+const sanitizeToken = (raw?: string) =>
+	(raw ?? '')
+		.trim()
+		.replace(/^['"]|['"]$/g, '')
+		.replace(/^(bot|bearer)\s+/i, '')
+		.trim()
+
+const token = sanitizeToken(process.env.TOKEN ?? process.env.DISCORD_TOKEN)
+
+if (token && !/^[\w-]{20,}\.[\w-]{5,}\.[\w-]{20,}$/.test(token)) {
+	console.warn(
+		'⚠ TOKEN no tiene el formato habitual de Discord (xxxxx.yyyyy.zzzzz). ' +
+			'Si el login falla, genera un token nuevo en el Discord Developer Portal.'
+	)
+}
+
+export const TOKEN_HELP = [
+	'❌ Falta la variable de entorno TOKEN.',
+	'   - En local: crea un .env con TOKEN=tu_token (mira .env.example).',
+	'   - En el hosting: agrega TOKEN en las variables de entorno, sin comillas.',
+	'   - Genera el token en https://discord.com/developers/applications → Bot → Reset Token.',
+].join('\n')
+
+export const config = {
+	token,
+	prefix: process.env.PREFIX?.trim() || '+',
+	guildId: process.env.GUILD_ID?.trim() || '1094383528566861918',
+	roleId: process.env.ROLE_ID?.trim() || '1387068457241149561',
+	presenceKeyword: process.env.PRESENCE_KEYWORD?.trim() || 'gg/land',
+} as const

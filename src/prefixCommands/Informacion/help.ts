@@ -4,26 +4,43 @@ import {
 	StringSelectMenuBuilder,
 	StringSelectMenuInteraction,
 	ComponentType,
-	Interaction,
+	TextChannel,
 } from 'discord.js'
 import { readdirSync } from 'fs'
 import { resolve } from 'path'
 import { IPrefixCommands } from '@/interface'
-import { prefixCommandsHandler } from '@/handlers/commandsHandlers'
+import { getPrefixCommands } from '@/handlers/commandsHandlers'
+import { config } from '@/config'
+
+const CATEGORIES_PATH = resolve(__dirname, '..')
+
+const getCategories = () =>
+	readdirSync(CATEGORIES_PATH, { withFileTypes: true })
+		.filter(entry => entry.isDirectory())
+		.map(entry => entry.name)
+
+const getCategoryCommands = (category: string) =>
+	readdirSync(resolve(CATEGORIES_PATH, category))
+		.filter(file => file.endsWith('.js'))
+		.map(file => file.replace('.js', ''))
+
+const categoryList = (commands: string[]) =>
+	`>>> ${commands.map(name => `\`${name}\``).join(' - ')}
+	\nUsa \`${config.prefix}help nombre_comando\` para obtener más información sobre el comando`
 
 export const command: IPrefixCommands = {
 	name: 'help',
 	alias: ['h'],
 	desc: 'Muestra el menú de ayuda del bot',
-	use: '+help [nombre de la categoría o comando]',
+	use: `${config.prefix}help [nombre de la categoría o comando]`,
 	async run(_client, message, args) {
-		const categorias = readdirSync(resolve(__dirname, '..'))
+		const categorias = getCategories()
 		const embed = new EmbedBuilder()
 			.setColor('Random')
 			.setDescription(
 				`Estas son las categorías de mis comandos
 				\n>>> ${categorias.map(categoria => `\`${categoria}\``).join(' - ')}
-				\nUsa \`+help nombre_categoria\` para ver los comandos de cada categoría`
+				\nUsa \`${config.prefix}help nombre_categoria\` para ver los comandos de cada categoría`
 			)
 			.setFooter({
 				text: '<obligatorio>[opcional]',
@@ -32,91 +49,62 @@ export const command: IPrefixCommands = {
 			})
 
 		if (args[0]) {
-			console.log(args[0])
-			const { prefixCommands } = prefixCommandsHandler()
-			const command =
-				prefixCommands.get(args[0].toLowerCase()) ||
-				prefixCommands.find(
-					c => c.alias && c.alias.includes(args[0].toLowerCase())
-				)
-			const categoria = categorias.find(categoria =>
-				categoria.toLowerCase().endsWith(args[0].toLowerCase())
-			)
-			if (command) {
-				console.log(command)
+			const { prefixCommands } = getPrefixCommands()
+			const search = args[0].toLowerCase()
+			const foundCommand =
+				prefixCommands.get(search) ||
+				prefixCommands.find(c => c.alias?.some(alias => alias.toLowerCase() === search))
+			const categoria = categorias.find(categoria => categoria.toLowerCase() === search)
+
+			if (foundCommand) {
 				embed
-					.setTitle(`Comando ${command.name}`)
+					.setTitle(`Comando ${foundCommand.name}`)
 					.setDescription(' ')
 					.addFields(
-						{
-							name: 'Descripción',
-							value: `\`\`\`${command.desc}\`\`\``,
-						},
-						{ name: 'Uso', value: `\`${command.use}\`` }
+						{ name: 'Descripción', value: `\`\`\`${foundCommand.desc}\`\`\`` },
+						{ name: 'Uso', value: `\`${foundCommand.use}\`` }
 					)
-				if (command.alias && command.alias.length >= 1) {
+
+				if (foundCommand.alias?.length) {
 					embed.addFields({
 						name: 'Alias',
-						value: `${command.alias.map(alias => `\`${alias}\``).join(', ')}`,
+						value: foundCommand.alias.map(alias => `\`${alias}\``).join(', '),
 					})
 				}
 			} else if (categoria) {
-				const commandsCategoria = readdirSync(
-					resolve(__dirname, '..', categoria)
-				).filter(file => file.endsWith('.js'))
-				embed.setTitle(`Categoría ${categoria}`)
-				if (commandsCategoria.length >= 1) {
-					embed.setDescription(
-						`>>> ${commandsCategoria
-							.map(comando => `\`${comando.replaceAll('.js', '')}\``)
-							.join(' - ')}
-						\nUsa \`+help nombre_comando\` para obtener más información sobre el comando`
-					)
-				}
+				embed
+					.setTitle(`Categoría ${categoria}`)
+					.setDescription(categoryList(getCategoryCommands(categoria)))
 			} else {
 				embed.setDescription(
-					`❌**No se ha encontrado el comando o categoría especificado**❌ \nUsa \`+help\` para ver los comandos y categorías`
+					`❌ **No se encontró el comando o categoría** ❌ \nUsa \`${config.prefix}help\` para ver los comandos y categorías`
 				)
 			}
 		}
+
 		const selectMenu = new StringSelectMenuBuilder()
 			.setCustomId('select-category')
 			.setPlaceholder('Selecciona una categoría')
-			.addOptions(
-				categorias.map(categoria => ({
-					label: categoria,
-					value: categoria,
-				}))
-			)
+			.addOptions(categorias.map(categoria => ({ label: categoria, value: categoria })))
 
-		const row = new ActionRowBuilder().addComponents(selectMenu)
+		const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(selectMenu)
 
 		await message.reply({ embeds: [embed], components: [row] })
 
-		const filter = (i: Interaction) =>
-			i.isStringSelectMenu() &&
-			i.customId === 'select-category' &&
-			i.user.id === message.author.id
+		if (!(message.channel instanceof TextChannel)) return
 
 		const collector = message.channel.createMessageComponentCollector({
-			filter,
 			componentType: ComponentType.StringSelect,
+			filter: i =>
+				i.customId === 'select-category' && i.user.id === message.author.id,
 			time: 60000,
 		})
 
 		collector.on('collect', async (i: StringSelectMenuInteraction) => {
 			const selectedCategory = i.values[0]
-			const commandsCategoria = readdirSync(
-				resolve(__dirname, '..', selectedCategory)
-			).filter(file => file.endsWith('.js'))
 			const categoryEmbed = new EmbedBuilder()
 				.setTitle(`Categoría ${selectedCategory}`)
-				.setDescription(
-					`>>> ${commandsCategoria
-						.map(comando => `\`${comando.replaceAll('.js', '')}\``)
-						.join(' - ')}
-						\nUsa \`+help nombre_comando\` para obtener más información sobre el comando`
-				)
+				.setDescription(categoryList(getCategoryCommands(selectedCategory)))
 				.setColor('Random')
 
 			await i.update({ embeds: [categoryEmbed], components: [row] })

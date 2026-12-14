@@ -1,4 +1,4 @@
-import { EmbedBuilder, Client, CommandInteraction } from 'discord.js'
+import { EmbedBuilder, Client, ChatInputCommandInteraction } from 'discord.js'
 import { SlashCommand } from '@/interface/slashCommandsInterface'
 
 export const command: SlashCommand = {
@@ -9,10 +9,10 @@ export const command: SlashCommand = {
 			name: 'member',
 			type: 6,
 			description: 'Menciona al miembro del que quieres el avatar',
-			require: false,
+			required: false,
 		},
 	],
-	async execute(_client: Client, int: CommandInteraction) {
+	async execute(_client: Client, int: ChatInputCommandInteraction) {
 		const user = int.options.getUser('member') || int.user
 		const member = int.guild?.members.cache.get(user.id)
 		const nickname = member?.nickname || 'No tiene alias'

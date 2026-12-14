@@ -1,15 +1,19 @@
 {
 	"name": "nino-nakano-bot",
 	"version": "1.0.0",
-	"main": "index.js",
+	"description": "Bot de Discord de Nino Nakano (slash y prefix commands)",
+	"main": "dist/index.js",
 	"license": "MIT",
+	"engines": {
+		"node": ">=20.12"
+	},
 	"scripts": {
 		"dev": "concurrently \"yarn run watch-compile\" \"yarn run watch-dev\"",
 		"watch-compile": "swc src -w --out-dir dist",
-		"watch-dev": "nodemon --env-file .env --watch \"dist/**/*\" -e js ./dist/index.js",
+		"watch-dev": "nodemon --watch \"dist/**/*\" -e js ./dist/index.js",
 		"build": "swc src -d dist",
-		"start": "node  dist/index.js",
-		"tsc": "tsc"
+		"start": "node dist/index.js",
+		"tsc": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@swc/cli": "^0.1.62",

@@ -1,15 +1,19 @@
-import { Client, CommandInteraction } from 'discord.js'
+import type { ChatInputCommandInteraction, Client } from 'discord.js'
+
+export interface SlashCommandOption {
+	name: string
+	description: string
+	/** ApplicationCommandOptionType (ej: 3 = STRING, 6 = USER) */
+	type: number
+	required?: boolean
+}
 
 export interface SlashCommand {
 	name: string
 	description: string
-	options: [
-		{
-			name: string
-			type: number
-			description: string
-			require: boolean
-		}
-	] | []
-	execute: (client: Client, int: CommandInteraction) => {}
+	options?: SlashCommandOption[]
+	execute: (
+		client: Client,
+		interaction: ChatInputCommandInteraction
+	) => Promise<unknown> | unknown
 }

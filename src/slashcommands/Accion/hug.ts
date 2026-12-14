@@ -9,7 +9,7 @@ export const command: SlashCommand = {
 			name: 'member',
 			type: 6,
 			description: 'Menciona al miembro al que quieres abrazar',
-			require: true,
+			required: true,
 		},
 	],
 	async execute(_client, int) {

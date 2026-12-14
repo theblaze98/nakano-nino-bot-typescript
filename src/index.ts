@@ -1,37 +1,71 @@
 import { client } from './client'
-import { loadApplicationsCommands } from './rest'
-import { slashCommandsHandler } from './handlers/commandsHandlers'
-import { interactionCreateEnvent } from './events/interationCreate'
+import { config, TOKEN_HELP } from './config'
+import { registerApplicationCommands } from './rest'
+import { interactionCreateEvent } from './events/interactionCreate'
 import { messageCreateEvent } from './events/messageCreate'
 import { presenceUpdateEvent } from './events/presenceUpdate'
 
-client.on('ready', () => {
-  console.log(`Logged in as ${client.user?.tag}!`)
-  client.application?.commands.set(slashCommandsHandler().map(x => x))
-})
-
-loadApplicationsCommands()
 messageCreateEvent(client)
-interactionCreateEnvent(client)
+interactionCreateEvent(client)
 presenceUpdateEvent(client)
 
-const token = process.env.TOKEN;
+client.once('ready', async readyClient => {
+	console.log(`Conectado como ${readyClient.user.tag} (${readyClient.user.id})`)
 
-console.log(token)
+	try {
+		await registerApplicationCommands(readyClient)
+	} catch (error) {
+		console.error('No se pudieron registrar los slash commands:', error)
+	}
+})
 
-console.log("=== BOT DIAGNOSTIC ===");
-console.log("Node:", process.version);
-console.log("Token exists:", Boolean(token));
-console.log("Token length:", token?.length);
-console.log("Token trimmed:", token === token?.trim());
+client.on('error', error => console.error('Error del cliente de Discord:', error))
 
-if (!token) {
-  throw new Error("DISCORD_TOKEN is missing");
+const login = async () => {
+	if (!config.token) {
+		console.error(TOKEN_HELP)
+		process.exit(1)
+	}
+
+	try {
+		await client.login(config.token)
+		console.log('Login correcto')
+	} catch (error) {
+		const code = (error as { code?: string }).code
+		const message = error instanceof Error ? error.message : String(error)
+
+		if (code === 'TokenInvalid' || /invalid token/i.test(message)) {
+			console.error(
+				'❌ Token inválido: el token fue revocado o no es el actual.\n' +
+					'   1. Entra a https://discord.com/developers/applications → tu bot → Bot → Reset Token.\n' +
+					'   2. Copia el token nuevo en la variable TOKEN del hosting (sin comillas).\n' +
+					'   Recuerda: nunca subas el token a GitHub, Discord lo invalida si lo detecta en un repo público.'
+			)
+		} else if (code === 'DisallowedIntents') {
+			console.error(
+				'❌ Intents privilegiados desactivados: activa "Message Content Intent", ' +
+					'"Server Members Intent" y "Presence Intent" en el Discord Developer Portal.'
+			)
+		} else {
+			console.error('❌ Falló el login en Discord:', message)
+		}
+
+		client.destroy()
+		// Deja que Discord cierre las conexiones (evita un crash de libuv en Windows).
+		setTimeout(() => process.exit(1), 2000).unref()
+		process.exitCode = 1
+	}
 }
 
-client.login(token.trim())
-  .then(() => console.log("Login successful"))
-  .catch((error) => {
-    console.error("Discord login failed:", error);
-    process.exit(1);
-  });
+const shutdown = (signal: string) => {
+	console.log(`Cerrando el bot (${signal})...`)
+	client.destroy()
+	process.exit(0)
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'))
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+process.on('unhandledRejection', reason => console.error('Promesa rechazada sin manejar:', reason))
+process.on('uncaughtException', error => console.error('Excepción no controlada:', error))
+
+void login()

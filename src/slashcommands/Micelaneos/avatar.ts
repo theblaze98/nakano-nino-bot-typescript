@@ -1,4 +1,4 @@
-import { EmbedBuilder, ButtonBuilder, ActionRowBuilder } from 'discord.js'
+import { EmbedBuilder, ButtonBuilder, ActionRowBuilder, ButtonStyle } from 'discord.js'
 import { SlashCommand } from '@/interface/slashCommandsInterface'
 
 export const command: SlashCommand = {
@@ -8,8 +8,8 @@ export const command: SlashCommand = {
 		{
 			name: 'member',
 			type: 6,
-			description: 'Menciona al miembro del q quieres el avatar',
-			require: false,
+			description: 'Menciona al miembro del que quieres el avatar',
+			required: false,
 		},
 	],
 	async execute(_client, int) {
@@ -23,10 +23,10 @@ export const command: SlashCommand = {
 					extension: 'png',
 				})
 			)
-			.setStyle(5)
+			.setStyle(ButtonStyle.Link)
 			.setEmoji('🌐')
 
-		const row = new ActionRowBuilder().addComponents(button)
+		const row = new ActionRowBuilder<ButtonBuilder>().addComponents(button)
 
 		const embed = new EmbedBuilder()
 			.setColor('Random')

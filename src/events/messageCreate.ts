@@ -1,28 +1,39 @@
 import { ChannelType, Client } from 'discord.js'
-import { prefixCommandsHandler } from '@/handlers/commandsHandlers'
-
-const prefix = '+'
+import { getPrefixCommands } from '@/handlers/commandsHandlers'
+import { config } from '@/config'
 
 export const messageCreateEvent = (client: Client) => {
 	client.on('messageCreate', async message => {
 		if (
 			message.author.bot ||
 			!message.guild ||
-			message.channel.type === ChannelType.DM
+			message.channel.type === ChannelType.DM ||
+			!message.content.startsWith(config.prefix)
 		)
 			return
 
-		if (!message.content.startsWith(prefix)) return
+		const args = message.content.slice(config.prefix.length).trim().split(/ +/)
+		const commandName = args.shift()?.toLowerCase()
+		if (!commandName) return
 
-		let args = message.content.slice(prefix.length).trim().split(/ +/)
-		let command = args.shift()?.toLowerCase()
+		const { prefixCommands, aliasMap } = getPrefixCommands()
+		const resolvedName = prefixCommands.has(commandName)
+			? commandName
+			: aliasMap.get(commandName)
+		const command = resolvedName ? prefixCommands.get(resolvedName) : undefined
 
-		const { prefixCommands, aliasMap } = prefixCommandsHandler()
+		if (!command) {
+			await message.reply(
+				`❌ No se encontró el comando. Usa ${config.prefix}help para ver la lista.`
+			)
+			return
+		}
 
-		const commandName = prefixCommands.get(<string>command) ? command : aliasMap.get(<string>command)
-
-		commandName ?
-			prefixCommands.get(commandName)?.run(client, message, args) :
-			message.reply("❌ - No se encontro el comando usa +help para consultar mis comandos")
+		try {
+			await command.run(client, message, args)
+		} catch (error) {
+			console.error(`Error ejecutando ${config.prefix}${commandName}:`, error)
+			await message.reply('❌ Hubo un error al ejecutar el comando.')
+		}
 	})
 }

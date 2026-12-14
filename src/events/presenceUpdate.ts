@@ -1,29 +1,30 @@
-import { Client } from 'discord.js'
+import { ActivityType, Client } from 'discord.js'
+import { config } from '@/config'
 
 export const presenceUpdateEvent = (client: Client) => {
-  const GUILD_ID = '1094383528566861918';
-  const ROLE_ID = '1387068457241149561';
-  const KEYWORD = 'gg/land';
+	const hasKeyword = (presence: { activities: { type: number; state?: string | null }[] }) =>
+		presence.activities.some(
+			activity =>
+				activity.type === ActivityType.Custom &&
+				activity.state?.includes(config.presenceKeyword)
+		)
 
-  client.on('presenceUpdate', async (oldPresence, newPresence) => {
-    if (!newPresence || !newPresence.member || newPresence.user?.bot) return;
-  
-    const activities = newPresence.activities;
-    const customStatus = activities.find(a => a.type === 4); // type 4 = CUSTOM
-  
-    if (customStatus && customStatus.state?.includes(KEYWORD)) {
-      try {
-        const guild = client.guilds.cache.get(GUILD_ID);
-        if (!guild) return;
-  
-        const member = await guild.members.fetch(newPresence.userId);
-        if (!member.roles.cache.has(ROLE_ID)) {
-          await member.roles.add(ROLE_ID);
-          console.log(`Rol asignado a ${member.user.tag}`);
-        }
-      } catch (error) {
-        console.error('Error al asignar el rol:', error);
-      }
-    }
-  });
+	client.on('presenceUpdate', async (oldPresence, newPresence) => {
+		if (!newPresence?.member || newPresence.user?.bot) return
+		// Solo actuamos cuando el estado personalizado acaba de aparecer.
+		if (!hasKeyword(newPresence) || (oldPresence && hasKeyword(oldPresence))) return
+
+		try {
+			const guild = client.guilds.cache.get(config.guildId)
+			if (!guild) return
+
+			const member = await guild.members.fetch(newPresence.userId)
+			if (member.roles.cache.has(config.roleId)) return
+
+			await member.roles.add(config.roleId)
+			console.log(`Rol asignado a ${member.user.tag}`)
+		} catch (error) {
+			console.error('Error al asignar el rol:', error)
+		}
+	})
 }
