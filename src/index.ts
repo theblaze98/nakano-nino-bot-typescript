@@ -15,4 +15,14 @@ messageCreateEvent(client)
 interactionCreateEnvent(client)
 presenceUpdateEvent(client)
 
-client.login(process.env.TOKEN)
+const token = process.env.DISCORD_TOKEN;
+
+if (!token) {
+  console.error("DISCORD_TOKEN no está configurada");
+  process.exit(1);
+}
+
+console.log("Token detectado:", token.length, "caracteres");
+
+client.login(token).catch(console.error);
+
