@@ -54,19 +54,35 @@ const sanitizeToken = (raw?: string) =>
 const rawToken = process.env.TOKEN ?? process.env.DISCORD_TOKEN
 const token = sanitizeToken(rawToken)
 
-const TOKEN_PATTERN = /^[\w-]{20,}\.[\w-]{5,}\.[\w-]{20,}$/
+// Formato clásico: id.base64.firma (3 partes separadas por punto).
+const LEGACY_TOKEN_PATTERN = /^[\w-]{20,}\.[\w-]{5,}\.[\w-]{20,}$/
+// Formato nuevo: una sola cadena opaca, sin espacios ni comillas.
+const OPAQUE_TOKEN_PATTERN = /^[^\s'"]{20,}$/
+// Un ID de aplicación es solo dígitos y nunca sirve como token.
+const APPLICATION_ID_PATTERN = /^\d{17,20}$/
 
-if (token && !TOKEN_PATTERN.test(token)) {
+const tokenShape = (value: string) => {
+	if (LEGACY_TOKEN_PATTERN.test(value)) return 'clásico de 3 partes'
+	if (APPLICATION_ID_PATTERN.test(value)) return 'ID de aplicación (no es un token)'
+	if (OPAQUE_TOKEN_PATTERN.test(value)) return 'opaco de una sola parte (formato nuevo)'
+	return 'desconocido'
+}
+
+const tokenFormatDetected = token ? tokenShape(token) : 'no definido'
+
+if (token && !tokenFormatDetected.startsWith('clásico') && !tokenFormatDetected.startsWith('opaco')) {
 	const raw = rawToken ?? ''
 	console.warn(
 		[
 			'⚠ TOKEN no parece un token de bot de Discord.',
-			`   partes separadas por punto: ${token.split('.').length} (deben ser 3)`,
+			`   formato detectado: ${tokenFormatDetected}`,
 			`   longitud: ${token.length}`,
+			`   partes separadas por punto: ${token.split('.').length}`,
 			`   traía espacios/comillas/comentarios al copiarlo: ${
 				raw.trim() !== raw || /['"]/.test(raw) || raw.includes('#')
 			}`,
 			'   Pega solo el valor del token: sin "TOKEN=", sin comillas, sin el prefijo "Bot ".',
+			'   Ojo: no confundas el Bot Token con el Client Secret (OAuth2) ni con el Application ID.',
 		].join('\n')
 	)
 }
@@ -77,6 +93,9 @@ export const TOKEN_HELP = [
 	'   - En el hosting: agrega TOKEN en las variables de entorno, sin comillas.',
 	'   - Genera el token en https://discord.com/developers/applications → Bot → Reset Token.',
 ].join('\n')
+
+/** Descripción del formato detectado, para los logs de arranque. */
+export const tokenFormat = tokenFormatDetected
 
 export const config = {
 	token,

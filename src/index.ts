@@ -1,5 +1,5 @@
 import { client } from './client'
-import { config, TOKEN_HELP } from './config'
+import { config, TOKEN_HELP, tokenFormat } from './config'
 import { registerApplicationCommands } from './rest'
 import { interactionCreateEvent } from './events/interactionCreate'
 import { messageCreateEvent } from './events/messageCreate'
@@ -27,6 +27,8 @@ const login = async () => {
 		process.exit(1)
 	}
 
+	console.log(`Token: ${config.token.length} caracteres, formato ${tokenFormat}`)
+
 	try {
 		await client.login(config.token)
 		console.log('Login correcto')
@@ -39,6 +41,7 @@ const login = async () => {
 				'❌ Token inválido: el token fue revocado o no es el actual.\n' +
 					'   1. Entra a https://discord.com/developers/applications → tu bot → Bot → Reset Token.\n' +
 					'   2. Copia el token nuevo en la variable TOKEN del hosting (sin comillas).\n' +
+					'   3. Verifica que sea el Bot Token y no el Client Secret (OAuth2) ni el Application ID.\n' +
 					'   Recuerda: nunca subas el token a GitHub, Discord lo invalida si lo detecta en un repo público.'
 			)
 		} else if (code === 'DisallowedIntents') {
