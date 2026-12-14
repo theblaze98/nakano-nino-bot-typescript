@@ -55,11 +55,6 @@ entorno del panel. **No subas un archivo `.env` al repositorio.**
 
 No necesitas `BOT_ID`: los slash commands se registran con el cliente ya logueado.
 
-El bot acepta el formato clásico de token (3 partes separadas por puntos) y el
-formato nuevo de una sola cadena opaca. Si el valor que tienes parece una cadena
-de ~32 caracteres, confirma que sea el **Bot Token** y no el **Client Secret**
-(está en la sección OAuth2 y no sirve para iniciar el bot).
-
 ## Estructura
 
 ```

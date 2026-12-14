@@ -1,5 +1,5 @@
 import { client } from './client'
-import { config, TOKEN_HELP, tokenFormat } from './config'
+import { config, TOKEN_HELP } from './config'
 import { registerApplicationCommands } from './rest'
 import { interactionCreateEvent } from './events/interactionCreate'
 import { messageCreateEvent } from './events/messageCreate'
@@ -26,8 +26,6 @@ const login = async () => {
 		console.error(TOKEN_HELP)
 		process.exit(1)
 	}
-
-	console.log(`Token: ${config.token.length} caracteres, formato ${tokenFormat}`)
 
 	try {
 		await client.login(config.token)
