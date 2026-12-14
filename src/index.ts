@@ -17,12 +17,19 @@ presenceUpdateEvent(client)
 
 const token = process.env.DISCORD_TOKEN;
 
+console.log("=== BOT DIAGNOSTIC ===");
+console.log("Node:", process.version);
+console.log("Token exists:", Boolean(token));
+console.log("Token length:", token?.length);
+console.log("Token trimmed:", token === token?.trim());
+
 if (!token) {
-  console.error("DISCORD_TOKEN no está configurada");
-  process.exit(1);
+  throw new Error("DISCORD_TOKEN is missing");
 }
 
-console.log("Token detectado:", token.length, "caracteres");
-
-client.login(token).catch(console.error);
-
+client.login(token.trim())
+  .then(() => console.log("Login successful"))
+  .catch((error) => {
+    console.error("Discord login failed:", error);
+    process.exit(1);
+  });
